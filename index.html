@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101815">
+    <title>Authentication Bypass Basics — Local SQL Lab</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="engine.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="wordmark" href="#" aria-label="Local SQL Lab home">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span>LOCAL<span class="muted-word">/</span>SQL LAB</span>
+      </a>
+      <span class="level-tag"><span class="status-dot"></span> LEVEL 01 <span class="tag-divider">/</span> AUTHENTICATION</span>
+    </header>
+
+    <main class="page-shell">
+      <section class="intro">
+        <p class="eyebrow">CHALLENGE 01 <span>•</span> INPUT LOGIC</p>
+        <h1>Authentication<br><span>Bypass Basics</span></h1>
+        <p class="intro-copy">Explore how unsafe query construction can change a login condition—and how parameterized queries prevent it.</p>
+        <div class="safety-note" role="note">
+          <span class="safety-icon" aria-hidden="true">!</span>
+          <p><strong>Local learning simulation.</strong> This app never connects to a database or network. Use fictional inputs only; displayed SQL is illustrative and evaluated by a fixed mock, not executed.</p>
+        </div>
+      </section>
+
+      <section class="challenge-panel" aria-labelledby="challenge-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">CONFIGURE YOUR SCENARIO</p>
+            <h2 id="challenge-heading">Choose a challenge</h2>
+          </div>
+          <span class="local-badge"><span aria-hidden="true">●</span> SANDBOXED</span>
+        </div>
+
+        <div class="scenario-controls">
+          <label class="field-label" for="dialect">Database dialect
+            <select id="dialect" name="dialect">
+              <option value="mysql">MySQL</option>
+              <option value="postgresql">PostgreSQL</option>
+              <option value="mssql">Microsoft SQL Server</option>
+              <option value="sqlite">SQLite</option>
+            </select>
+          </label>
+          <label class="field-label" for="difficulty">Difficulty mode
+            <select id="difficulty" name="difficulty">
+              <option value="1">01 — Easy · Classic tautology</option>
+              <option value="2">02 — Medium · Comment &amp; spacing</option>
+              <option value="3">03 — Hard · Secondary predicates</option>
+              <option value="4">04 — Very Hard · Input shape &amp; filter</option>
+              <option value="5">05 — Complex · Nested &amp; dialect-aware</option>
+            </select>
+          </label>
+        </div>
+        <p class="scenario-description" id="scenario-description"></p>
+
+        <div class="challenge-grid">
+          <section class="login-card" aria-labelledby="login-heading">
+            <div class="card-title-row">
+              <div>
+                <p class="eyebrow">MOCK LOGIN FORM</p>
+                <h3 id="login-heading">Test an input</h3>
+              </div>
+              <span class="mock-label">NO REAL ACCOUNT</span>
+            </div>
+            <form id="login-form">
+              <label class="field-label" for="username">Username
+                <input id="username" name="username" type="text" autocomplete="off" spellcheck="false" placeholder="Enter a fictional username">
+              </label>
+              <label class="field-label" for="password">Password
+                <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Enter any fictional password">
+              </label>
+              <div class="form-actions">
+                <button class="button button-primary" type="submit">Run mock login <span aria-hidden="true">→</span></button>
+                <button class="button button-quiet" id="reset-level" type="button">Reset level</button>
+              </div>
+            </form>
+            <button class="example-button" id="load-example" type="button">Load this scenario’s example payload</button>
+          </section>
+
+          <section class="result-card" aria-labelledby="result-heading">
+            <div class="card-title-row">
+              <div>
+                <p class="eyebrow">MOCK EVALUATOR</p>
+                <h3 id="result-heading">Execution result</h3>
+              </div>
+              <span class="result-state" id="result-state">READY</span>
+            </div>
+            <div class="result-body" id="result-body" aria-live="polite" aria-atomic="true">
+              <span class="result-symbol" aria-hidden="true">↳</span>
+              <div>
+                <strong>Waiting for input</strong>
+                <p>Submit the form to see how this scenario evaluates.</p>
+              </div>
+            </div>
+            <div class="query-card">
+              <div class="query-heading">
+                <div>
+                  <p class="eyebrow">QUERY INSPECTOR</p>
+                  <h3>Unsafe string template</h3>
+                </div>
+                <span class="language-tag">ILLUSTRATIVE SQL</span>
+              </div>
+              <pre id="query-preview" aria-label="Illustrative constructed SQL query"></pre>
+              <p class="query-caption">This preview demonstrates concatenation only; it is never sent to a database.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="learning-tools">
+          <details class="hint-drawer" id="hint-drawer">
+            <summary><span class="tool-icon" aria-hidden="true">?</span><span><strong>Progressive hints</strong><small>Reveal up to 3 clues for this mode</small></span><span class="summary-arrow" aria-hidden="true">+</span></summary>
+            <div class="hint-content">
+              <p id="hint-text">Hints are revealed one at a time so you can try the challenge first.</p>
+              <button class="button button-small" id="reveal-hint" type="button">Reveal hint 1</button>
+            </div>
+          </details>
+          <button class="fix-toggle" id="fix-toggle" type="button" aria-expanded="false" aria-controls="fix-panel">
+            <span class="tool-icon" aria-hidden="true">{ }</span>
+            <span><strong>Fix view</strong><small>Compare a parameterized query</small></span>
+            <span class="toggle-indicator" aria-hidden="true">＋</span>
+          </button>
+        </div>
+
+        <section class="fix-panel" id="fix-panel" hidden aria-labelledby="fix-heading">
+          <div class="query-heading">
+            <div>
+              <p class="eyebrow">DEFENSIVE PATTERN</p>
+              <h3 id="fix-heading">Parameterized query</h3>
+            </div>
+            <span class="safe-tag">VALUES STAY DATA</span>
+          </div>
+          <pre id="safe-query"></pre>
+          <p id="binding-note" class="query-caption">The driver binds username and password as values; input cannot rewrite the query structure.</p>
+        </section>
+
+        <section class="progress-section" aria-labelledby="progress-heading">
+          <div class="progress-copy">
+            <p class="eyebrow">YOUR LOCAL PROGRESS</p>
+            <h3 id="progress-heading">Completed modes</h3>
+            <p id="progress-note">Progress is stored only in this browser.</p>
+          </div>
+          <div class="progress-list" id="progress-list" aria-label="Difficulty completion status"></div>
+        </section>
+      </section>
+
+      <footer class="page-footer">
+        <span>LEVEL 01 <span class="footer-separator">/</span> AUTHENTICATION BYPASS BASICS</span>
+        <span>LOCAL ONLY <span class="footer-separator">•</span> NO DATABASE <span class="footer-separator">•</span> NO NETWORK</span>
+      </footer>
+    </main>
+  </body>
+</html>
